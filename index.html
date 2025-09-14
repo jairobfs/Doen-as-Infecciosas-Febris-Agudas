@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Doenças Febris com Mialgia e/ou Exantema</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A dashboard-style SPA with tabbed navigation (Visão Geral, Abordagem, Doenças, Comparativo). This structure separates distinct user tasks (learning basics, understanding diagnosis, deep-diving into specific illnesses, comparing them) for a clearer, non-linear learning path than a simple document. The core interaction is the modal-based disease exploration and the dynamic comparison tool, designed to facilitate differential diagnosis. -->
+    <!-- Visualization & Content Choices: Overview: Donut chart (Chart.js) to visually group etiologies. Abordagem: Interactive HTML/CSS diagram for diagnostic flow. Doenças: Card grid with modals for focused information delivery. Comparativo: Dynamic HTML table updated via JS for direct comparison of symptoms. This avoids information overload and promotes active user engagement. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active {
+            border-bottom-color: #D5A021;
+            color: #AF851A;
+        }
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.3s ease;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="app" class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#AF851A] mb-2">Doenças Infecciosas Febris Agudas</h1>
+            <p class="text-lg text-gray-600">Um guia interativo para compreender manifestações com Mialgia e/ou Exantema</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-gray-200 mb-10">
+            <a href="#overview" data-tab="overview" class="nav-link active px-6 py-3 text-lg font-medium text-gray-500 hover:text-[#AF851A]">Visão Geral</a>
+            <a href="#approach" data-tab="approach" class="nav-link px-6 py-3 text-lg font-medium text-gray-500 hover:text-[#AF851A]">Abordagem</a>
+            <a href="#diseases" data-tab="diseases" class="nav-link px-6 py-3 text-lg font-medium text-gray-500 hover:text-[#AF851A]">Doenças</a>
+            <a href="#comparison" data-tab="comparison" class="nav-link px-6 py-3 text-lg font-medium text-gray-500 hover:text-[#AF851A]">Comparativo</a>
+        </nav>
+
+        <main>
+            <section id="overview" class="tab-content">
+                 <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#AF851A] mb-2">O Desafio do Diagnóstico Diferencial</h2>
+                    <p class="max-w-3xl mx-auto text-gray-600">
+                        A síndrome febril aguda, acompanhada de dores musculares (mialgia) e/ou erupções cutâneas (exantema), é um quadro clínico comum e desafiador. Diversas doenças, de virais a bacterianas, podem se manifestar de forma semelhante, tornando a investigação diagnóstica crucial para o manejo correto do paciente. Esta seção oferece uma visão geral dos principais componentes e etiologias envolvidas.
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="bg-white p-6 rounded-lg shadow-sm">
+                        <h3 class="text-2xl font-semibold mb-4 text-[#C7961A]">Definições Chave</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="font-bold">Febre</h4>
+                                <p>Elevação da temperatura corporal acima da variação diária normal, geralmente como resposta a um estímulo, como uma infecção.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold">Mialgia</h4>
+                                <p>Dor muscular, que pode ser localizada ou difusa, e variar de leve a incapacitante. Frequentemente associada a processos inflamatórios sistêmicos.</p>
+                            </div>
+                             <div>
+                                <h4 class="font-bold">Exantema</h4>
+                                <p>Erupção cutânea de aparecimento agudo. Pode ser classificado como maculopapular (manchas e pequenas elevações), vesicular (pequenas bolhas), petequial (pontos hemorrágicos), entre outros.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-4 text-center text-[#C7961A]">Principais Grupos Etiológicos</h3>
+                        <div class="chart-container">
+                             <canvas id="etiologyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="approach" class="tab-content hidden">
+                 <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#AF851A] mb-2">Abordagem Diagnóstica Sistematizada</h2>
+                    <p class="max-w-3xl mx-auto text-gray-600">
+                       Uma abordagem estruturada é fundamental para diferenciar as possíveis causas de uma síndrome febril com mialgia/exantema. O processo envolve uma anamnese detalhada, um exame físico minucioso e a solicitação de exames laboratoriais direcionados. Explore os passos abaixo para entender os pontos críticos da investigação.
+                    </p>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-[#D5A021]">
+                        <h3 class="text-xl font-semibold text-[#C7961A] mb-2">1. Anamnese Detalhada</h3>
+                        <p class="mb-4">A história do paciente é a peça mais importante. Questione ativamente sobre:</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>Epidemiologia:</strong> Viagens recentes (nacionais/internacionais), contato com doentes, exposição a animais ou vetores (mosquitos, carrapatos), saneamento básico.</li>
+                            <li><strong>Cronologia:</strong> Início da febre, da mialgia e do exantema. A sequência dos eventos é crucial.</li>
+                            <li><strong>Características dos Sintomas:</strong> Tipo de exantema (coça? dói?), intensidade da mialgia, presença de dor articular (artralgia), cefaleia, sintomas respiratórios ou gastrointestinais.</li>
+                            <li><strong>Histórico:</strong> Vacinação em dia, comorbidades, uso de medicamentos.</li>
+                        </ul>
+                    </div>
+                     <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-[#D5A021]">
+                        <h3 class="text-xl font-semibold text-[#C7961A] mb-2">2. Exame Físico Completo</h3>
+                        <p class="mb-4">Busque por sinais que possam direcionar o diagnóstico:</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>Pele:</strong> Avaliar o tipo e a distribuição do exantema. Verificar se há petéquias, icterícia (pele amarelada) ou lesões em palmas e plantas.</li>
+                            <li><strong>Sinais Vitais:</strong> Hipotensão ou taquicardia podem indicar gravidade.</li>
+                            <li><strong>Sistema Linfático:</strong> Presença de linfonodos aumentados (linfonodomegalia).</li>
+                            <li><strong>Outros:</strong> Sinais de irritação meníngea, hepatomegalia (fígado aumentado), conjuntivite.</li>
+                        </ul>
+                    </div>
+                     <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-[#D5A021]">
+                        <h3 class="text-xl font-semibold text-[#C7961A] mb-2">3. Exames Laboratoriais</h3>
+                        <p class="mb-4">Iniciais e específicos, conforme a suspeita clínica:</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>Inespecíficos:</strong> Hemograma (pode mostrar leucopenia, plaquetopenia), transaminases (TGO/TGP), creatinina, CPK (enzima muscular).</li>
+                            <li><strong>Específicos:</strong> Sorologias (IgM/IgG), PCR para agentes específicos (ex: Dengue, Zika), hemoculturas (se suspeita de bacteremia).</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section id="diseases" class="tab-content hidden">
+                 <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#AF851A] mb-2">Principais Doenças e Agentes</h2>
+                    <p class="max-w-3xl mx-auto text-gray-600">
+                        Nesta seção, você pode explorar as características das doenças mais comuns que causam febre, mialgia e exantema. Clique em cada card para obter informações detalhadas sobre a etiologia, quadro clínico e diagnóstico de cada condição.
+                    </p>
+                </div>
+                <div id="disease-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                </div>
+            </section>
+
+            <section id="comparison" class="tab-content hidden">
+                 <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#AF851A] mb-2">Ferramenta de Comparação</h2>
+                    <p class="max-w-3xl mx-auto text-gray-600">
+                        Use esta ferramenta para comparar os sinais e sintomas das principais doenças lado a lado. Selecione as doenças de interesse para visualizar uma tabela comparativa e facilitar o raciocínio para o diagnóstico diferencial.
+                    </p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm mb-6">
+                    <h3 class="font-semibold mb-3">Selecione as doenças para comparar:</h3>
+                    <div id="comparison-checkboxes" class="flex flex-wrap gap-4">
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-white rounded-lg shadow-sm">
+                    <table id="comparison-table" class="w-full text-sm text-left text-gray-500">
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50">
+        <div id="modal-content" class="modal-content bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto transform scale-95">
+             <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+                 <h2 id="modal-title" class="text-2xl font-bold text-[#AF851A]"></h2>
+                 <button id="close-modal" class="text-gray-500 hover:text-gray-800 text-3xl">&times;</button>
+            </div>
+            <div id="modal-body" class="p-6">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const diseaseData = {
+            dengue: {
+                name: "Dengue",
+                icon: "🦟",
+                details: {
+                    etiology: "Vírus da Dengue (DENV), um arbovírus da família Flaviviridae. Existem 4 sorotipos (DENV-1, 2, 3, 4).",
+                    transmission: "Picada da fêmea do mosquito Aedes aegypti infectada.",
+                    clinical: "Febre alta de início súbito, cefaleia intensa (principalmente retro-orbital), mialgia e artralgia severas ('febre quebra-ossos'). Exantema maculopapular geralmente surge entre o 3º e 5º dia. Sinais de alarme incluem dor abdominal intensa, vômitos persistentes, sangramentos e letargia.",
+                    diagnosis: "Clínico-epidemiológico. Confirmado por sorologia (IgM/IgG) ou detecção do antígeno NS1 (fase aguda)."
+                }
+            },
+            chikungunya: {
+                name: "Chikungunya",
+                icon: "🦟",
+                details: {
+                    etiology: "Vírus Chikungunya (CHIKV), um alfavírus da família Togaviridae.",
+                    transmission: "Picada dos mosquitos Aedes aegypti e Aedes albopictus.",
+                    clinical: "Febre alta e, caracteristicamente, artralgia intensa e incapacitante, principalmente em articulações de mãos e pés. A dor articular pode se tornar crônica. Exantema maculopapular é comum. Mialgia é presente, mas a artralgia domina o quadro.",
+                    diagnosis: "Clínico-epidemiológico. Confirmado por sorologia (IgM/IgG) ou PCR na fase aguda."
+                }
+            },
+            zika: {
+                name: "Zika",
+                icon: "🦟",
+                details: {
+                    etiology: "Vírus Zika (ZIKV), um flavivírus.",
+                    transmission: "Principalmente pela picada do Aedes aegypti, mas também por via sexual e vertical (mãe-feto).",
+                    clinical: "Geralmente mais branda. Febre baixa, exantema maculopapular pruriginoso (coça muito) de início precoce, conjuntivite não purulenta e artralgia leve. A principal preocupação é a associação com microcefalia em recém-nascidos e Síndrome de Guillain-Barré.",
+                    diagnosis: "Clínico-epidemiológico. Confirmado por PCR (sangue, urina) na fase aguda ou sorologia."
+                }
+            },
+            sarampo: {
+                name: "Sarampo",
+                icon: "💨",
+                details: {
+                    etiology: "Vírus do Sarampo, da família Paramyxoviridae.",
+                    transmission: "Altamente contagioso, por via respiratória (tosse, espirros).",
+                    clinical: "Inicia com febre alta, tosse, coriza e conjuntivite (tríade clássica). Manchas de Koplik (pequenos pontos brancos na mucosa oral) surgem antes do exantema. O exantema é maculopapular, avermelhado, começa na face e progride em direção aos pés (progressão craniocaudal).",
+                    diagnosis: "Principalmente clínico. Confirmação por sorologia (IgM)."
+                }
+            },
+            rubeola: {
+                name: "Rubéola",
+                icon: "💨",
+                details: {
+                    etiology: "Vírus da Rubéola, da família Togaviridae.",
+                    transmission: "Via respiratória.",
+                    clinical: "Quadro mais brando. Febre baixa, linfonodomegalia retroauricular e occipital característica. Exantema maculopapular róseo, que inicia na face e se espalha mais rapidamente que o do sarampo. Perigosa na gestação pelo risco de síndrome da rubéola congênita.",
+                    diagnosis: "Clínico. Confirmação por sorologia (IgM)."
+                }
+            },
+            leptospirose: {
+                name: "Leptospirose",
+                icon: "💧",
+                details: {
+                    etiology: "Bactéria do gênero Leptospira.",
+                    transmission: "Contato com água ou solo contaminado pela urina de animais infectados, principalmente ratos.",
+                    clinical: "Fase precoce com febre, cefaleia e mialgia intensa, especialmente em panturrilhas (sinal clássico). Pode haver icterícia. A forma grave (Doença de Weil) cursa com icterícia, insuficiência renal e hemorragias.",
+                    diagnosis: "Sorologia (microaglutinação - MAT) é o padrão-ouro. ELISA (IgM) na fase aguda."
+                }
+            },
+             meningococcemia: {
+                name: "Meningococcemia",
+                icon: "🦠",
+                details: {
+                    etiology: "Bactéria Neisseria meningitidis (meningococo).",
+                    transmission: "Via respiratória.",
+                    clinical: "Infecção generalizada, de evolução muito rápida e alta letalidade. Febre alta, mal-estar intenso e aparecimento de exantema petequial ou purpúrico, que não desaparece com a pressão. Pode ou não estar associada à meningite.",
+                    diagnosis: "Clínico é fundamental pela gravidade. Confirmação por hemocultura ou PCR."
+                }
+            },
+            febre_maculosa: {
+                name: "Febre Maculosa",
+                icon: "🐞",
+                details: {
+                    etiology: "Bactéria Rickettsia rickettsii.",
+                    transmission: "Picada do carrapato-estrela (Amblyomma cajennense) infectado.",
+                    clinical: "Febre alta, cefaleia, mialgia intensa. O exantema maculopapular surge por volta do 3º-5º dia, iniciando em punhos e tornozelos e se espalhando para o resto do corpo, incluindo palmas e plantas (característico). Pode evoluir para formas graves com hemorragias.",
+                    diagnosis: "Suspeita clínica e epidemiológica é vital. Confirmação por sorologia (reação de imunofluorescência indireta - RIFI)."
+                }
+            }
+        };
+        
+        const comparisonFeatures = [
+            { key: 'febre', label: 'Febre' },
+            { key: 'mialgia', label: 'Mialgia' },
+            { key: 'artralgia', label: 'Artralgia' },
+            { key: 'exantema', label: 'Exantema (Tipo)' },
+            { key: 'cefaleia', label: 'Cefaleia' },
+            { key: 'sinal_chave', label: 'Sinal Característico' },
+        ];
+        
+        const comparisonData = {
+            dengue: { febre: 'Alta, início súbito', mialgia: 'Intensa', artralgia: 'Intensa', exantema: 'Maculopapular, tardio', cefaleia: 'Intensa, retro-orbital', sinal_chave: 'Dor retro-orbital, sinais de alarme' },
+            chikungunya: { febre: 'Alta', mialgia: 'Moderada', artralgia: 'Muito intensa, incapacitante', exantema: 'Maculopapular', cefaleia: 'Presente', sinal_chave: 'Artralgia simétrica severa' },
+            zika: { febre: 'Baixa ou ausente', mialgia: 'Leve', artralgia: 'Leve a moderada', exantema: 'Maculopapular pruriginoso, precoce', cefaleia: 'Leve', sinal_chave: 'Conjuntivite não purulenta' },
+            sarampo: { febre: 'Alta', mialgia: 'Presente', artralgia: 'Presente', exantema: 'Maculopapular, progressão craniocaudal', cefaleia: 'Presente', sinal_chave: 'Manchas de Koplik, coriza, tosse' },
+            rubeola: { febre: 'Baixa', mialgia: 'Leve', artralgia: 'Comum em adultos', exantema: 'Maculopapular róseo, rápido', cefaleia: 'Leve', sinal_chave: 'Linfonodomegalia retroauricular' },
+            leptospirose: { febre: 'Alta', mialgia: 'Intensa, em panturrilhas', artralgia: 'Pode ocorrer', exantema: 'Incomum', cefaleia: 'Intensa', sinal_chave: 'Dor em panturrilhas, icterícia' },
+            meningococcemia: { febre: 'Alta', mialgia: 'Intensa', artralgia: 'Presente', exantema: 'Petequial/Purpúrico', cefaleia: 'Intensa', sinal_chave: 'Púrpura, rápida evolução' },
+            febre_maculosa: { febre: 'Alta', mialgia: 'Intensa', artralgia: 'Presente', exantema: 'Macular, inicia em extremidades', cefaleia: 'Intensa', sinal_chave: 'Exantema em palmas/plantas' }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.nav-link');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const diseaseGrid = document.getElementById('disease-grid');
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            const closeModalBtn = document.getElementById('close-modal');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', e => {
+                    e.preventDefault();
+                    
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    const target = tab.dataset.tab;
+                    tabContents.forEach(content => {
+                        if (content.id === target) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            function populateDiseaseGrid() {
+                diseaseGrid.innerHTML = '';
+                for (const key in diseaseData) {
+                    const disease = diseaseData[key];
+                    const card = document.createElement('div');
+                    card.className = 'card bg-white p-4 rounded-lg shadow-sm cursor-pointer text-center';
+                    card.dataset.disease = key;
+                    card.innerHTML = `
+                        <div class="text-4xl mb-2">${disease.icon}</div>
+                        <h3 class="font-semibold text-lg">${disease.name}</h3>
+                    `;
+                    card.addEventListener('click', () => openModal(key));
+                    diseaseGrid.appendChild(card);
+                }
+            }
+
+            function openModal(diseaseKey) {
+                const disease = diseaseData[diseaseKey];
+                modalTitle.textContent = disease.name;
+                modalBody.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-bold text-lg text-[#C7961A]">Etiologia</h4>
+                            <p>${disease.details.etiology}</p>
+                        </div>
+                         <div>
+                            <h4 class="font-bold text-lg text-[#C7961A]">Transmissão</h4>
+                            <p>${disease.details.transmission}</p>
+                        </div>
+                         <div>
+                            <h4 class="font-bold text-lg text-[#C7961A]">Quadro Clínico</h4>
+                            <p>${disease.details.clinical}</p>
+                        </div>
+                         <div>
+                            <h4 class="font-bold text-lg text-[#C7961A]">Diagnóstico</h4>
+                            <p>${disease.details.diagnosis}</p>
+                        </div>
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    modalContent.classList.remove('scale-95');
+                }, 10);
+            }
+
+            function closeModal() {
+                 modal.classList.add('opacity-0');
+                 modalContent.classList.add('scale-95');
+                 setTimeout(() => {
+                    modal.classList.add('hidden');
+                 }, 300);
+            }
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', e => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            function setupEtiologyChart() {
+                const ctx = document.getElementById('etiologyChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Viroses', 'Bacterioses', 'Outros'],
+                        datasets: [{
+                            data: [65, 25, 10],
+                            backgroundColor: ['#E6CBA8', '#D5A021', '#AF851A'],
+                            borderColor: '#FDFBF8',
+                            borderWidth: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: {
+                                        size: 14,
+                                        family: "'Inter', sans-serif"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const comparisonCheckboxes = document.getElementById('comparison-checkboxes');
+            const comparisonTable = document.getElementById('comparison-table');
+
+            function setupComparisonTool() {
+                const defaultSelection = ['dengue', 'chikungunya', 'zika'];
+                for (const key in diseaseData) {
+                    const disease = diseaseData[key];
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'flex items-center';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.id = `check-${key}`;
+                    checkbox.value = key;
+                    checkbox.className = 'h-4 w-4 rounded border-gray-300 text-[#AF851A] focus:ring-[#D5A021]';
+                    if (defaultSelection.includes(key)) {
+                        checkbox.checked = true;
+                    }
+                    checkbox.addEventListener('change', updateComparisonTable);
+                    const label = document.createElement('label');
+                    label.htmlFor = `check-${key}`;
+                    label.textContent = disease.name;
+                    label.className = 'ml-2 text-sm text-gray-700';
+                    
+                    wrapper.appendChild(checkbox);
+                    wrapper.appendChild(label);
+                    comparisonCheckboxes.appendChild(wrapper);
+                }
+                updateComparisonTable();
+            }
+
+            function updateComparisonTable() {
+                const selectedDiseases = Array.from(comparisonCheckboxes.querySelectorAll('input:checked')).map(cb => cb.value);
+                
+                comparisonTable.innerHTML = ''; 
+
+                if (selectedDiseases.length === 0) {
+                    comparisonTable.innerHTML = '<thead><tr><th class="p-4">Selecione uma doença para começar.</th></tr></thead>';
+                    return;
+                }
+
+                const thead = document.createElement('thead');
+                let headerRowHtml = '<tr class="text-xs text-gray-700 uppercase bg-gray-50"><th scope="col" class="px-6 py-3">Característica</th>';
+                selectedDiseases.forEach(key => {
+                    headerRowHtml += `<th scope="col" class="px-6 py-3">${diseaseData[key].name}</th>`;
+                });
+                headerRowHtml += '</tr>';
+                thead.innerHTML = headerRowHtml;
+
+                const tbody = document.createElement('tbody');
+                comparisonFeatures.forEach(feature => {
+                    let rowHtml = `<tr class="bg-white border-b"><th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${feature.label}</th>`;
+                    selectedDiseases.forEach(key => {
+                        rowHtml += `<td class="px-6 py-4">${comparisonData[key][feature.key] || 'N/A'}</td>`;
+                    });
+                    rowHtml += '</tr>';
+                    tbody.innerHTML += rowHtml;
+                });
+                
+                comparisonTable.appendChild(thead);
+                comparisonTable.appendChild(tbody);
+            }
+
+            populateDiseaseGrid();
+            setupEtiologyChart();
+            setupComparisonTool();
+        });
+    </script>
+</body>
+</html>
